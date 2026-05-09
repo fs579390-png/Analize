@@ -1,0 +1,1904 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>IPTV Analyzer Pro - Analisador de Qualidade</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg-primary:#0a0a1a;
+  --bg-card:rgba(255,255,255,0.03);
+  --bg-card-hover:rgba(255,255,255,0.06);
+  --border-card:rgba(255,255,255,0.08);
+  --border-card-hover:rgba(255,255,255,0.15);
+  --cyan:#00f0ff;
+  --purple:#a855f7;
+  --green:#22c55e;
+  --red:#ef4444;
+  --yellow:#eab308;
+  --orange:#f97316;
+  --text-primary:#e2e8f0;
+  --text-secondary:#94a3b8;
+  --text-muted:#64748b;
+  --glass-blur:blur(20px);
+  --radius:16px;
+  --radius-sm:10px;
+  --radius-xs:6px;
+}
+html{font-size:16px;scroll-behavior:smooth}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,sans-serif;
+  background:var(--bg-primary);
+  color:var(--text-primary);
+  min-height:100vh;
+  overflow-x:hidden;
+  line-height:1.5;
+}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,0.2)}
+#particle-canvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.grid-overlay{
+  position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.015) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,0.015) 1px,transparent 1px);
+  background-size:60px 60px;
+}
+.app-container{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:16px 16px 80px}
+.glass-card{
+  background:var(--bg-card);
+  backdrop-filter:var(--glass-blur);
+  -webkit-backdrop-filter:var(--glass-blur);
+  border:1px solid var(--border-card);
+  border-radius:var(--radius);
+  padding:24px;
+  transition:all 0.3s ease;
+}
+.glass-card:hover{background:var(--bg-card-hover);border-color:var(--border-card-hover)}
+.glow-card{position:relative;overflow:hidden}
+.glow-card::before{
+  content:'';position:absolute;inset:-2px;
+  background:conic-gradient(from 0deg,var(--cyan),var(--purple),var(--cyan));
+  border-radius:var(--radius);z-index:-1;opacity:0;
+  transition:opacity 0.3s ease;
+  animation:rotateBorder 4s linear infinite;
+}
+.glow-card:hover::before{opacity:0.5}
+@keyframes rotateBorder{to{transform:rotate(360deg)}}
+header{text-align:center;padding:24px 0 16px}
+.logo-row{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:8px}
+.logo-icon{width:44px;height:44px;filter:drop-shadow(0 0 12px var(--cyan))}
+.logo-icon svg{width:100%;height:100%}
+h1{
+  font-size:1.75rem;font-weight:800;
+  background:linear-gradient(135deg,var(--cyan),var(--purple));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;letter-spacing:-0.5px;
+}
+.subtitle{color:var(--text-secondary);font-size:0.85rem;margin-top:2px}
+.status-indicator{
+  display:inline-flex;align-items:center;gap:8px;margin-top:12px;
+  padding:6px 16px;border-radius:20px;
+  background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);
+  font-size:0.8rem;
+}
+.status-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.status-dot.gray{background:#64748b}
+.status-dot.cyan{background:var(--cyan);animation:pulse-cyan 1.5s ease-in-out infinite}
+.status-dot.green{background:var(--green);animation:pulse-green 2s ease-in-out infinite}
+.status-dot.yellow{background:var(--yellow);animation:pulse-yellow 1.5s ease-in-out infinite}
+.status-dot.red{background:var(--red);animation:pulse-red 1.2s ease-in-out infinite}
+@keyframes pulse-cyan{0%,100%{box-shadow:0 0 0 0 rgba(0,240,255,0.5)}50%{box-shadow:0 0 0 8px rgba(0,240,255,0)}}
+@keyframes pulse-green{0%,100%{box-shadow:0 0 0 0 rgba(34,197,94,0.5)}50%{box-shadow:0 0 0 8px rgba(34,197,94,0)}}
+@keyframes pulse-yellow{0%,100%{box-shadow:0 0 0 0 rgba(234,179,8,0.5)}50%{box-shadow:0 0 0 8px rgba(234,179,8,0)}}
+@keyframes pulse-red{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,0.5)}50%{box-shadow:0 0 0 8px rgba(239,68,68,0)}}
+.input-section{margin-top:16px}
+.input-wrapper{position:relative;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.input-field-wrap{flex:1;min-width:200px;position:relative}
+.input-field-wrap svg.input-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--text-muted);pointer-events:none;transition:color 0.3s}
+.url-input{
+  width:100%;padding:14px 14px 14px 44px;
+  background:rgba(255,255,255,0.04);
+  border:1px solid rgba(255,255,255,0.1);
+  border-radius:var(--radius-sm);
+  color:var(--text-primary);font-size:0.9rem;
+  outline:none;transition:all 0.3s ease;
+}
+.url-input:focus{border-color:var(--cyan);box-shadow:0 0 20px rgba(0,240,255,0.15)}
+.url-input:focus~svg.input-icon,.url-input:focus+.input-icon{color:var(--cyan)}
+.url-input::placeholder{color:var(--text-muted)}
+.btn-test{
+  padding:14px 28px;border:none;border-radius:var(--radius-sm);
+  background:linear-gradient(135deg,var(--cyan),var(--purple));
+  color:#fff;font-weight:700;font-size:0.9rem;
+  cursor:pointer;transition:all 0.3s ease;
+  white-space:nowrap;position:relative;overflow:hidden;
+}
+.btn-test:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(0,240,255,0.3)}
+.btn-test:active{transform:translateY(0)}
+.btn-test:disabled{opacity:0.5;cursor:not-allowed;transform:none}
+.btn-test .btn-shimmer{
+  position:absolute;top:0;left:-100%;width:100%;height:100%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.2),transparent);
+  animation:shimmer 2.5s infinite;
+}
+@keyframes shimmer{to{left:100%}}
+.score-section{margin-top:20px;display:none;animation:fadeInUp 0.5s ease}
+.score-section.visible{display:block}
+@keyframes fadeInUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.score-header{text-align:center;margin-bottom:16px}
+.score-header h2{font-size:1.1rem;font-weight:700;color:var(--text-primary);display:flex;align-items:center;justify-content:center;gap:8px}
+.gauge-container{position:relative;width:180px;height:180px;margin:0 auto 16px}
+.gauge-svg{width:100%;height:100%;transform:rotate(-90deg)}
+.gauge-bg{fill:none;stroke:rgba(255,255,255,0.06);stroke-width:10}
+.gauge-fill{fill:none;stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset 1s ease,stroke 0.5s ease}
+.gauge-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center}
+.gauge-score{font-size:2.5rem;font-weight:800;line-height:1}
+.gauge-label{font-size:0.75rem;color:var(--text-secondary);margin-top:2px}
+.star-row{display:flex;align-items:center;justify-content:center;gap:4px;margin:8px 0}
+.star-row svg{width:20px;height:20px}
+.star-row svg.filled{filter:drop-shadow(0 0 4px var(--yellow))}
+.score-summary{text-align:center;color:var(--text-secondary);font-size:0.85rem;margin-bottom:16px}
+.score-summary .trophy{display:inline-block;margin-right:6px}
+.breakdown-bars{display:flex;flex-direction:column;gap:10px}
+.breakdown-item{display:flex;align-items:center;gap:10px}
+.breakdown-icon{width:20px;height:20px;flex-shrink:0;color:var(--text-secondary)}
+.breakdown-info{flex:1}
+.breakdown-label{font-size:0.75rem;color:var(--text-secondary);margin-bottom:3px}
+.breakdown-track{height:6px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden}
+.breakdown-fill{height:100%;border-radius:3px;transition:width 1s ease,background 0.5s ease}
+.breakdown-value{font-size:0.75rem;font-weight:700;width:28px;text-align:right;flex-shrink:0}
+.tabs-section{margin-top:20px}
+.tabs-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tab-btn{
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+  padding:14px 8px;border:1px solid rgba(255,255,255,0.06);
+  border-radius:var(--radius-sm);background:var(--bg-card);
+  color:var(--text-secondary);cursor:pointer;
+  transition:all 0.3s ease;font-size:0.7rem;font-weight:600;
+}
+.tab-btn svg{width:22px;height:22px;transition:color 0.3s}
+.tab-btn.active{border-color:var(--cyan);color:var(--cyan);background:rgba(0,240,255,0.06);box-shadow:0 0 20px rgba(0,240,255,0.1)}
+.tab-btn:hover:not(.active){background:var(--bg-card-hover);border-color:var(--border-card-hover)}
+.tab-content{display:none;margin-top:12px;animation:fadeInUp 0.4s ease}
+.tab-content.active{display:block}
+.test-state{text-align:center;padding:40px 20px}
+.test-state .anim-icon{font-size:3rem;margin-bottom:12px;animation:bounce 2s ease-in-out infinite}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.test-state .state-title{font-size:1rem;font-weight:700;margin-bottom:6px;color:var(--text-primary)}
+.test-state .state-desc{font-size:0.8rem;color:var(--text-secondary);max-width:300px;margin:0 auto}
+.spinner{width:40px;height:40px;border:3px solid rgba(255,255,255,0.1);border-top-color:var(--cyan);border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 12px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.progress-bar-wrap{margin:16px 0}
+.progress-label{display:flex;justify-content:space-between;font-size:0.75rem;color:var(--text-secondary);margin-bottom:6px}
+.progress-track{height:6px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden}
+.progress-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--cyan),var(--purple));transition:width 0.3s ease}
+.status-banner{
+  padding:12px 16px;border-radius:var(--radius-sm);
+  text-align:center;font-weight:700;font-size:0.9rem;margin-bottom:16px;
+}
+.status-banner.good{background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3);color:var(--green);box-shadow:0 0 20px rgba(34,197,94,0.1)}
+.status-banner.warn{background:rgba(234,179,8,0.1);border:1px solid rgba(234,179,8,0.3);color:var(--yellow);box-shadow:0 0 20px rgba(234,179,8,0.1)}
+.status-banner.bad{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:var(--red);box-shadow:0 0 20px rgba(239,68,68,0.1)}
+.metrics-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px}
+.metric-card{
+  padding:14px;background:rgba(255,255,255,0.02);
+  border:1px solid rgba(255,255,255,0.06);border-radius:var(--radius-sm);
+  text-align:center;
+}
+.metric-value{font-size:1.3rem;font-weight:800;color:var(--cyan)}
+.metric-label{font-size:0.7rem;color:var(--text-muted);margin-top:2px}
+.bar-chart{margin-top:12px}
+.bar-chart-title{font-size:0.8rem;font-weight:700;margin-bottom:10px;color:var(--text-secondary)}
+.bar-row{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.bar-row-label{font-size:0.7rem;color:var(--text-muted);width:36px;flex-shrink:0}
+.bar-row-track{flex:1;height:14px;background:rgba(255,255,255,0.04);border-radius:3px;overflow:hidden;position:relative}
+.bar-row-fill{height:100%;border-radius:3px;transition:width 0.5s ease;min-width:2px}
+.bar-row-val{font-size:0.65rem;color:var(--text-muted);width:50px;text-align:right;flex-shrink:0}
+.selector-group{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:16px 0}
+.selector-btn{
+  padding:8px 16px;border-radius:20px;
+  background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);
+  color:var(--text-secondary);cursor:pointer;font-size:0.8rem;font-weight:600;
+  transition:all 0.3s ease;
+}
+.selector-btn.active{background:rgba(0,240,255,0.1);border-color:var(--cyan);color:var(--cyan)}
+.selector-btn:hover:not(.active){background:rgba(255,255,255,0.08)}
+.btn-cancel{
+  margin-top:12px;padding:10px 24px;
+  background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.3);
+  color:var(--red);border-radius:var(--radius-sm);
+  cursor:pointer;font-weight:600;font-size:0.85rem;transition:all 0.3s ease;
+}
+.btn-cancel:hover{background:rgba(239,68,68,0.25)}
+.channel-list{max-height:300px;overflow-y:auto;margin-top:12px}
+.channel-item{
+  display:flex;align-items:center;gap:10px;
+  padding:8px 12px;border-radius:var(--radius-xs);
+  border-bottom:1px solid rgba(255,255,255,0.04);font-size:0.8rem;
+}
+.channel-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.channel-dot.ok{background:var(--green)}
+.channel-dot.slow{background:var(--yellow)}
+.channel-dot.fail{background:var(--red)}
+.channel-name{flex:1;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.channel-time{color:var(--text-muted);font-size:0.7rem;flex-shrink:0}
+.recommendations{margin-top:16px}
+.recommendations h4{font-size:0.85rem;font-weight:700;margin-bottom:10px;color:var(--text-primary)}
+.rec-item{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.04);font-size:0.8rem;color:var(--text-secondary)}
+.rec-item svg{flex-shrink:0;margin-top:1px}
+footer{text-align:center;padding:24px 0 16px;color:var(--text-muted);font-size:0.75rem;border-top:1px solid rgba(255,255,255,0.06);margin-top:24px}
+.footer-features{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
+.footer-feat{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:4px 10px;border-radius:12px;
+  background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);
+  font-size:0.65rem;color:var(--text-muted);
+}
+.quality-score-bar{margin:12px 0}
+.quality-label{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.quality-label span:first-child{font-size:0.8rem;font-weight:700}
+.quality-label span:last-child{font-size:0.85rem;font-weight:800}
+.m3u-paste-section{margin-top:12px;text-align:left}
+.m3u-paste-section label{font-size:0.8rem;font-weight:700;color:var(--text-secondary);display:block;margin-bottom:6px}
+.m3u-textarea{
+  width:100%;min-height:80px;max-height:200px;padding:12px;
+  background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);
+  border-radius:var(--radius-sm);color:var(--text-primary);font-size:0.75rem;
+  font-family:monospace;resize:vertical;outline:none;transition:all 0.3s ease;
+}
+.m3u-textarea:focus{border-color:var(--cyan);box-shadow:0 0 15px rgba(0,240,255,0.1)}
+.m3u-textarea::placeholder{color:var(--text-muted);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+.m3u-divider{text-align:center;color:var(--text-muted);font-size:0.75rem;margin:14px 0;position:relative}
+.m3u-divider::before,.m3u-divider::after{content:'';position:absolute;top:50%;width:35%;height:1px;background:rgba(255,255,255,0.1)}
+.m3u-divider::before{left:0}
+.m3u-divider::after{right:0}
+.error-box{
+  padding:12px 16px;border-radius:var(--radius-sm);
+  background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);
+  color:var(--red);font-size:0.8rem;text-align:center;margin:12px 0;
+}
+@media(max-width:480px){
+  .app-container{padding:12px 12px 60px}
+  .glass-card{padding:16px}
+  h1{font-size:1.4rem}
+  .gauge-container{width:150px;height:150px}
+  .gauge-score{font-size:2rem}
+  .metrics-grid{grid-template-columns:repeat(2,1fr);gap:8px}
+  .metric-value{font-size:1.1rem}
+  .tab-btn{padding:10px 4px;font-size:0.6rem}
+  .tab-btn svg{width:18px;height:18px}
+}
+</style>
+</head>
+<body>
+
+<canvas id="particle-canvas"></canvas>
+<div class="grid-overlay"></div>
+
+<div class="app-container">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo-row">
+      <div class="logo-icon">
+        <svg viewBox="0 0 64 64" fill="none">
+          <circle cx="32" cy="32" r="30" fill="none" stroke="url(#logoGrad)" stroke-width="2.5"/>
+          <path d="M32 12c11 0 20 9 20 20s-9 20-20 20" fill="none" stroke="#00f0ff" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M32 18c7.7 0 14 6.3 14 14s-6.3 14-14 14" fill="none" stroke="#00f0ff" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="32" cy="12" r="3" fill="#00f0ff"/>
+          <rect x="26" y="44" width="12" height="6" rx="2" fill="url(#logoGrad)" opacity="0.8"/>
+          <line x1="28" y1="50" x2="36" y2="50" stroke="#a855f7" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="16" cy="52" r="2" fill="#a855f7" opacity="0.6"/>
+          <circle cx="48" cy="52" r="2" fill="#a855f7" opacity="0.6"/>
+          <defs>
+            <linearGradient id="logoGrad" x1="0" y1="0" x2="64" y2="64">
+              <stop stop-color="#00f0ff"/>
+              <stop offset="1" stop-color="#a855f7"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <h1>IPTV Analyzer Pro</h1>
+    </div>
+    <p class="subtitle">Analisador de Qualidade de Servidor</p>
+    <div class="status-indicator">
+      <span class="status-dot gray" id="statusDot"></span>
+      <span id="statusText">Aguardando</span>
+    </div>
+  </header>
+
+  <!-- INPUT -->
+  <div class="input-section glass-card glow-card">
+    <div class="input-wrapper">
+      <div class="input-field-wrap">
+        <input type="url" class="url-input" id="serverUrl" placeholder="Ex: http://servidor.com/playlist.m3u" autocomplete="off">
+        <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+      </div>
+      <button class="btn-test" id="btnTest" onclick="startFullTest()">
+        <span class="btn-shimmer"></span>
+        Iniciar Teste
+      </button>
+    </div>
+  </div>
+
+  <!-- SCORE CARD -->
+  <div class="score-section" id="scoreSection">
+    <div class="glass-card glow-card">
+      <div class="score-header">
+        <h2>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 010-5C7 4 6 9 6 9zm12 0h1.5a2.5 2.5 0 000-5C17 4 18 9 18 9z"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20 17 22"/><path d="M18 2H6v7a6 6 0 0012 0V2z"/></svg>
+          Pontuacao do Servidor
+        </h2>
+      </div>
+      <div class="gauge-container">
+        <svg class="gauge-svg" viewBox="0 0 180 180">
+          <circle class="gauge-bg" cx="90" cy="90" r="75"/>
+          <circle class="gauge-fill" id="gaugeFill" cx="90" cy="90" r="75"
+            stroke-dasharray="471.24" stroke-dashoffset="471.24"/>
+        </svg>
+        <div class="gauge-center">
+          <div class="gauge-score" id="gaugeScore">--</div>
+          <div class="gauge-label" id="gaugeLabel">Aguardando</div>
+        </div>
+      </div>
+      <div class="star-row" id="starRow"></div>
+      <div class="score-summary" id="scoreSummary"></div>
+      <div class="breakdown-bars" id="breakdownBars">
+        <div class="breakdown-item">
+          <svg class="breakdown-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <div class="breakdown-info">
+            <div class="breakdown-label">Velocidade (30%)</div>
+            <div class="breakdown-track"><div class="breakdown-fill" id="bdSpeed" style="width:0%"></div></div>
+          </div>
+          <span class="breakdown-value" id="bdSpeedVal">--</span>
+        </div>
+        <div class="breakdown-item">
+          <svg class="breakdown-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.4"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.4"/><path d="M19.1 4.9C23 8.8 23 15.2 19.1 19.1"/></svg>
+          <div class="breakdown-info">
+            <div class="breakdown-label">Canais (20%)</div>
+            <div class="breakdown-track"><div class="breakdown-fill" id="bdChannels" style="width:0%"></div></div>
+          </div>
+          <span class="breakdown-value" id="bdChannelsVal">--</span>
+        </div>
+        <div class="breakdown-item">
+          <svg class="breakdown-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <div class="breakdown-info">
+            <div class="breakdown-label">Estabilidade (30%)</div>
+            <div class="breakdown-track"><div class="breakdown-fill" id="bdStability" style="width:0%"></div></div>
+          </div>
+          <span class="breakdown-value" id="bdStabilityVal">--</span>
+        </div>
+        <div class="breakdown-item">
+          <svg class="breakdown-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <div class="breakdown-info">
+            <div class="breakdown-label">Reproducao (20%)</div>
+            <div class="breakdown-track"><div class="breakdown-fill" id="bdStream" style="width:0%"></div></div>
+          </div>
+          <span class="breakdown-value" id="bdStreamVal">--</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs-section glass-card glow-card">
+    <div class="tabs-grid">
+      <button class="tab-btn active" onclick="switchTab('speed')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        Velocidade
+      </button>
+      <button class="tab-btn" onclick="switchTab('channels')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.4"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.4"/><path d="M19.1 4.9C23 8.8 23 15.2 19.1 19.1"/></svg>
+        Canais
+      </button>
+      <button class="tab-btn" onclick="switchTab('stability')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Estabilidade
+      </button>
+      <button class="tab-btn" onclick="switchTab('stream')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        Reproducao
+      </button>
+    </div>
+
+    <!-- SPEED TAB -->
+    <div class="tab-content active" id="tabSpeed">
+      <div id="speedIdle" class="test-state">
+        <div class="anim-icon">&#9889;</div>
+        <div class="state-title">Teste de Velocidade</div>
+        <div class="state-desc">Analisa a latencia do servidor com 10 pings sequenciais para medir ping medio, jitter e perda de pacotes.</div>
+      </div>
+      <div id="speedTesting" class="test-state" style="display:none">
+        <div class="spinner"></div>
+        <div class="state-title">Testando Velocidade...</div>
+        <div class="state-desc" id="speedProgress">Enviando ping 1/10</div>
+      </div>
+      <div id="speedResult" style="display:none"></div>
+    </div>
+
+    <!-- CHANNELS TAB -->
+    <div class="tab-content" id="tabChannels">
+      <div id="channelsIdle" class="test-state">
+        <div class="anim-icon">&#128251;</div>
+        <div class="state-title">Teste de Canais</div>
+        <div class="state-desc">Baixa a playlist M3U e testa uma amostra de canais para verificar disponibilidade e velocidade de resposta.</div>
+        <div class="selector-group" id="channelCountSelector">
+          <button class="selector-btn" data-count="5" onclick="selectChannelCount(5,this)">5</button>
+          <button class="selector-btn active" data-count="10" onclick="selectChannelCount(10,this)">10</button>
+          <button class="selector-btn" data-count="15" onclick="selectChannelCount(15,this)">15</button>
+          <button class="selector-btn" data-count="20" onclick="selectChannelCount(20,this)">20</button>
+          <button class="selector-btn" data-count="30" onclick="selectChannelCount(30,this)">30</button>
+          <button class="selector-btn" data-count="50" onclick="selectChannelCount(50,this)">50</button>
+        </div>
+      </div>
+      <div id="channelsTesting" class="test-state" style="display:none">
+        <div class="spinner"></div>
+        <div class="state-title">Testando Canais...</div>
+        <div class="state-desc" id="channelsProgress">Baixando playlist...</div>
+      </div>
+      <div id="channelsResult" style="display:none"></div>
+    </div>
+
+    <!-- STABILITY TAB -->
+    <div class="tab-content" id="tabStability">
+      <div id="stabilityIdle" class="test-state">
+        <div class="anim-icon">&#128737;</div>
+        <div class="state-title">Teste de Estabilidade</div>
+        <div class="state-desc">Monitora o servidor continuamente para avaliar a estabilidade da conexao ao longo do tempo.</div>
+        <div class="selector-group" id="stabilityDurSelector">
+          <button class="selector-btn" data-dur="10" onclick="selectStabilityDur(10,this)">10s</button>
+          <button class="selector-btn active" data-dur="30" onclick="selectStabilityDur(30,this)">30s</button>
+          <button class="selector-btn" data-dur="60" onclick="selectStabilityDur(60,this)">1min</button>
+          <button class="selector-btn" data-dur="120" onclick="selectStabilityDur(120,this)">2min</button>
+        </div>
+      </div>
+      <div id="stabilityTesting" class="test-state" style="display:none">
+        <div class="spinner"></div>
+        <div class="state-title">Monitorando Estabilidade...</div>
+        <div class="progress-bar-wrap">
+          <div class="progress-label"><span id="stabTimeLabel">0s</span><span id="stabDurLabel">30s</span></div>
+          <div class="progress-track"><div class="progress-fill" id="stabProgressFill" style="width:0%"></div></div>
+        </div>
+        <button class="btn-cancel" onclick="cancelStability()">Cancelar</button>
+      </div>
+      <div id="stabilityResult" style="display:none"></div>
+    </div>
+
+    <!-- STREAM TAB -->
+    <div class="tab-content" id="tabStream">
+      <div id="streamIdle" class="test-state">
+        <div class="anim-icon">&#9654;</div>
+        <div class="state-title">Teste de Reproducao</div>
+        <div class="state-desc">Testa a capacidade de reproducao de stream do servidor, medindo tempo de carregamento e buffering.</div>
+        <div class="selector-group" id="streamDurSelector">
+          <button class="selector-btn active" data-dur="5" onclick="selectStreamDur(5,this)">5s</button>
+          <button class="selector-btn" data-dur="10" onclick="selectStreamDur(10,this)">10s</button>
+          <button class="selector-btn" data-dur="15" onclick="selectStreamDur(15,this)">15s</button>
+          <button class="selector-btn" data-dur="30" onclick="selectStreamDur(30,this)">30s</button>
+        </div>
+      </div>
+      <div id="streamTesting" class="test-state" style="display:none">
+        <div class="spinner"></div>
+        <div class="state-title">Testando Reproducao...</div>
+        <div class="state-desc" id="streamProgress">Preparando...</div>
+      </div>
+      <div id="streamResult" style="display:none"></div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <p>IPTV Analyzer Pro v2.0</p>
+    <div class="footer-features">
+      <span class="footer-feat">&#9889; Teste de Ping</span>
+      <span class="footer-feat">&#128251; Analise M3U</span>
+      <span class="footer-feat">&#128737; Estabilidade</span>
+      <span class="footer-feat">&#9654; Stream Test</span>
+      <span class="footer-feat">&#127919; Score 0-100</span>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+// ============================================================
+// PARTICLE BACKGROUND
+// ============================================================
+(function(){
+  var canvas = document.getElementById('particle-canvas');
+  if(!canvas) return;
+  var ctx = canvas.getContext('2d');
+  if(!ctx) return;
+  var particles = [];
+  var PARTICLE_COUNT = 50;
+  var CONNECTION_DIST = 120;
+
+  function resize(){
+    try {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    } catch(e){}
+  }
+  resize();
+  try { window.addEventListener('resize', resize); } catch(e){}
+
+  function Particle(){
+    this.x = Math.random()*canvas.width;
+    this.y = Math.random()*canvas.height;
+    this.vx = (Math.random()-0.5)*0.4;
+    this.vy = (Math.random()-0.5)*0.4;
+    this.r = Math.random()*1.5+0.5;
+  }
+
+  try {
+    for(var i=0;i<PARTICLE_COUNT;i++) particles.push(new Particle());
+  } catch(e){ return; }
+
+  function animate(){
+    try {
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      for(var i=0;i<particles.length;i++){
+        var p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        if(p.x<0||p.x>canvas.width) p.vx*=-1;
+        if(p.y<0||p.y>canvas.height) p.vy*=-1;
+        ctx.beginPath();
+        ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+        ctx.fillStyle='rgba(0,240,255,0.3)';
+        ctx.fill();
+        for(var j=i+1;j<particles.length;j++){
+          var p2=particles[j];
+          var dx=p.x-p2.x, dy=p.y-p2.y;
+          var dist=Math.sqrt(dx*dx+dy*dy);
+          if(dist<CONNECTION_DIST){
+            ctx.beginPath();
+            ctx.moveTo(p.x,p.y);
+            ctx.lineTo(p2.x,p2.y);
+            ctx.strokeStyle='rgba(0,240,255,'+(0.08*(1-dist/CONNECTION_DIST))+')';
+            ctx.lineWidth=0.5;
+            ctx.stroke();
+          }
+        }
+      }
+    } catch(e){}
+    try { requestAnimationFrame(animate); } catch(e){}
+  }
+  try { animate(); } catch(e){}
+})();
+
+// ============================================================
+// APP STATE
+// ============================================================
+var state = {
+  serverUrl: '',
+  scores: { speed: null, channels: null, stability: null, stream: null },
+  results: {},
+  testing: false,
+  cancelStabilityFlag: false,
+  channelCount: 10,
+  stabilityDur: 30,
+  streamDur: 5,
+  m3uText: ''
+};
+
+// ============================================================
+// UTILITY FUNCTIONS
+// ============================================================
+
+// Validate and normalize URL
+function normalizeUrl(input) {
+  try {
+    var url = input.trim();
+    if (!url) return '';
+    // Auto-add protocol
+    if (!/^https?:\/\//i.test(url)) {
+      url = 'http://' + url;
+    }
+    // Validate URL format
+    var parsed = new URL(url);
+    if (!parsed.hostname || parsed.hostname.indexOf('.') === -1) {
+      return '';
+    }
+    return url;
+  } catch(e) {
+    return '';
+  }
+}
+
+// Safe setTimeout wrapper that returns timer ID
+function safeTimeout(fn, ms) {
+  try {
+    return setTimeout(fn, ms);
+  } catch(e) {
+    return null;
+  }
+}
+
+function safeClearTimeout(timer) {
+  if (timer !== null && timer !== undefined) {
+    try { clearTimeout(timer); } catch(e){}
+  }
+}
+
+// No-cors ping - the key CORS solution
+// With no-cors, fetch sends the request. If server responds, promise resolves.
+// If server is offline/network error, promise rejects.
+function pingOnce(url, timeoutMs) {
+  return new Promise(function(resolve) {
+    if (!url || url.length < 5) {
+      resolve(-1);
+      return;
+    }
+    var controller = null;
+    var timer = null;
+    var start = performance.now();
+
+    try {
+      controller = new AbortController();
+      timer = setTimeout(function() {
+        try { controller.abort(); } catch(e){}
+        resolve(-1);
+      }, timeoutMs || 5000);
+
+      fetch(url, {
+        method: 'HEAD',
+        mode: 'no-cors',
+        cache: 'no-store',
+        signal: controller.signal
+      })
+      .then(function() {
+        safeClearTimeout(timer);
+        var elapsed = Math.round(performance.now() - start);
+        resolve(elapsed);
+      })
+      .catch(function(e) {
+        safeClearTimeout(timer);
+        resolve(-1);
+      });
+    } catch(e) {
+      safeClearTimeout(timer);
+      resolve(-1);
+    }
+  });
+}
+
+// No-cors GET request (for stream testing)
+function fetchNoCors(url, timeoutMs) {
+  return new Promise(function(resolve) {
+    if (!url || url.length < 5) {
+      resolve(-1);
+      return;
+    }
+    var controller = null;
+    var timer = null;
+    var start = performance.now();
+
+    try {
+      controller = new AbortController();
+      timer = setTimeout(function() {
+        try { controller.abort(); } catch(e){}
+        resolve(-1);
+      }, timeoutMs || 8000);
+
+      fetch(url, {
+        method: 'GET',
+        mode: 'no-cors',
+        cache: 'no-store',
+        signal: controller.signal
+      })
+      .then(function() {
+        safeClearTimeout(timer);
+        var elapsed = Math.round(performance.now() - start);
+        resolve(elapsed);
+      })
+      .catch(function(e) {
+        safeClearTimeout(timer);
+        resolve(-1);
+      });
+    } catch(e) {
+      safeClearTimeout(timer);
+      resolve(-1);
+    }
+  });
+}
+
+// Fetch M3U content via CORS proxy - returns text or null
+function fetchM3uViaProxy(url) {
+  var proxies = [
+    'https://api.allorigins.win/raw?url=',
+    'https://corsproxy.io/?'
+  ];
+
+  var index = 0;
+
+  function tryNext() {
+    if (index >= proxies.length) {
+      return Promise.resolve(null);
+    }
+
+    var proxyUrl = proxies[index] + encodeURIComponent(url);
+    index++;
+
+    return new Promise(function(resolve) {
+      var controller = null;
+      var timer = null;
+
+      try {
+        controller = new AbortController();
+        timer = setTimeout(function() {
+          try { controller.abort(); } catch(e){}
+          resolve(null);
+        }, 15000);
+
+        fetch(proxyUrl, {
+          method: 'GET',
+          cache: 'no-store',
+          signal: controller.signal
+        })
+        .then(function(response) {
+          safeClearTimeout(timer);
+          if (!response.ok) {
+            resolve(null);
+            return;
+          }
+          return response.text();
+        })
+        .then(function(text) {
+          if (text && text.length > 10 && (text.indexOf('#EXTINF') !== -1 || text.indexOf('#EXTM3U') !== -1)) {
+            resolve(text);
+          } else {
+            resolve(null);
+          }
+        })
+        .catch(function(e) {
+          safeClearTimeout(timer);
+          resolve(null);
+        });
+      } catch(e) {
+        safeClearTimeout(timer);
+        resolve(null);
+      }
+    })
+    .then(function(result) {
+      if (result !== null) {
+        return result;
+      }
+      return tryNext();
+    });
+  }
+
+  return tryNext();
+}
+
+// Parse M3U text to extract channels
+function parseM3U(text) {
+  var channels = [];
+  if (!text || typeof text !== 'string') return channels;
+
+  var lines = text.split('\n');
+  var lastInf = '';
+
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i].trim();
+    if (line.toUpperCase().indexOf('#EXTINF') === 0) {
+      lastInf = line;
+    } else if (line.length > 5 && lastInf) {
+      // Skip comments and empty lines
+      if (line.charAt(0) === '#') {
+        lastInf = '';
+        continue;
+      }
+      var name = 'Canal ' + (channels.length + 1);
+      var m = lastInf.match(/,(.+)$/);
+      if (m) name = m[1].trim();
+      // Limit name length
+      if (name.length > 60) name = name.substring(0, 57) + '...';
+      channels.push({ name: name, url: line });
+      lastInf = '';
+    }
+  }
+
+  return channels;
+}
+
+// ============================================================
+// UI HELPERS
+// ============================================================
+function setStatus(type, text) {
+  try {
+    var dot = document.getElementById('statusDot');
+    if (dot) dot.className = 'status-dot ' + type;
+    var txt = document.getElementById('statusText');
+    if (txt) txt.textContent = text;
+  } catch(e){}
+}
+
+function switchTab(name) {
+  try {
+    var tabs = document.querySelectorAll('.tab-btn');
+    var contents = document.querySelectorAll('.tab-content');
+    var names = ['speed', 'channels', 'stability', 'stream'];
+    for (var i = 0; i < tabs.length; i++) {
+      if (names[i] === name) {
+        tabs[i].classList.add('active');
+      } else {
+        tabs[i].classList.remove('active');
+      }
+    }
+    for (var j = 0; j < contents.length; j++) {
+      var id = contents[j].id;
+      if (id === 'tab' + name.charAt(0).toUpperCase() + name.slice(1)) {
+        contents[j].classList.add('active');
+      } else {
+        contents[j].classList.remove('active');
+      }
+    }
+  } catch(e){}
+}
+
+function showState(test, st) {
+  try {
+    var idle = document.getElementById(test + 'Idle');
+    var testing = document.getElementById(test + 'Testing');
+    var result = document.getElementById(test + 'Result');
+    if (idle) idle.style.display = st === 'idle' ? '' : 'none';
+    if (testing) testing.style.display = st === 'testing' ? '' : 'none';
+    if (result) result.style.display = st === 'result' ? '' : 'none';
+  } catch(e){}
+}
+
+function getScoreColor(s) {
+  if (s >= 80) return 'var(--green)';
+  if (s >= 60) return 'var(--yellow)';
+  if (s >= 40) return 'var(--orange)';
+  return 'var(--red)';
+}
+
+function getScoreColorHex(s) {
+  if (s >= 80) return '#22c55e';
+  if (s >= 60) return '#eab308';
+  if (s >= 40) return '#f97316';
+  return '#ef4444';
+}
+
+function getScoreLabel(s) {
+  if (s >= 90) return 'Excelente';
+  if (s >= 80) return 'Muito Bom';
+  if (s >= 60) return 'Bom';
+  if (s >= 40) return 'Regular';
+  if (s >= 20) return 'Ruim';
+  return 'Pessimo';
+}
+
+function getStarCount(s) {
+  if (s >= 90) return 5;
+  if (s >= 75) return 4;
+  if (s >= 55) return 3;
+  if (s >= 35) return 2;
+  return 1;
+}
+
+function getScoreSummary(s) {
+  if (s >= 90) return '<span class="trophy">&#127942;</span>Servidor excepcional! Qualidade premium para IPTV.';
+  if (s >= 80) return '<span class="trophy">&#127942;</span>Servidor muito bom, otimo para reproducao.';
+  if (s >= 60) return 'Servidor com boa qualidade, adequado para uso diario.';
+  if (s >= 40) return 'Servidor regular, pode apresentar falhas esporadicas.';
+  if (s >= 20) return 'Servidor com problemas, nao recomendado para uso continuo.';
+  return 'Servidor com falhas criticas. Nao recomendado.';
+}
+
+function metricCard(val, label) {
+  return '<div class="metric-card"><div class="metric-value">' + val + '</div><div class="metric-label">' + label + '</div></div>';
+}
+
+function progressFill(pct, color) {
+  return '<div class="progress-track"><div class="progress-fill" style="width:' + pct + '%;background:' + color + '"></div></div>';
+}
+
+function errorBox(msg) {
+  return '<div class="error-box">' + msg + '</div>';
+}
+
+// ============================================================
+// SCORE CARD
+// ============================================================
+function updateScoreCard() {
+  try {
+    var sc = state.scores;
+    var weights = { speed: 0.3, channels: 0.2, stability: 0.3, stream: 0.2 };
+    var total = 0;
+    var weightSum = 0;
+
+    for (var k in sc) {
+      if (sc.hasOwnProperty(k) && sc[k] !== null) {
+        total += sc[k] * weights[k];
+        weightSum += weights[k];
+      }
+    }
+
+    if (weightSum === 0) return;
+
+    var score = Math.round(total / weightSum);
+    score = Math.max(0, Math.min(100, score));
+
+    var section = document.getElementById('scoreSection');
+    if (section) section.classList.add('visible');
+
+    var circumference = 471.24;
+    var offset = circumference - (score / 100) * circumference;
+    var fill = document.getElementById('gaugeFill');
+    if (fill) {
+      fill.style.strokeDashoffset = offset;
+      fill.style.stroke = getScoreColorHex(score);
+    }
+
+    var scoreEl = document.getElementById('gaugeScore');
+    if (scoreEl) {
+      scoreEl.textContent = score;
+      scoreEl.style.color = getScoreColor(score);
+    }
+
+    var labelEl = document.getElementById('gaugeLabel');
+    if (labelEl) labelEl.textContent = getScoreLabel(score);
+
+    // Stars
+    var starCount = getStarCount(score);
+    var starHtml = '';
+    for (var i = 0; i < 5; i++) {
+      var fillAttr = i < starCount ? '#eab308' : 'none';
+      var strokeAttr = i < starCount ? '#eab308' : 'rgba(255,255,255,0.15)';
+      starHtml += '<svg viewBox="0 0 24 24" fill="' + fillAttr + '" stroke="' + strokeAttr + '" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+    }
+    var starRow = document.getElementById('starRow');
+    if (starRow) starRow.innerHTML = starHtml;
+
+    var summaryEl = document.getElementById('scoreSummary');
+    if (summaryEl) summaryEl.innerHTML = getScoreSummary(score);
+
+    // Breakdown bars
+    var bdData = [
+      { id: 'Speed', key: 'speed' },
+      { id: 'Channels', key: 'channels' },
+      { id: 'Stability', key: 'stability' },
+      { id: 'Stream', key: 'stream' }
+    ];
+    for (var d = 0; d < bdData.length; d++) {
+      var item = bdData[d];
+      var v = sc[item.key];
+      var fillEl = document.getElementById('bd' + item.id);
+      var valEl = document.getElementById('bd' + item.id + 'Val');
+      if (v !== null && v !== undefined) {
+        if (fillEl) {
+          fillEl.style.width = v + '%';
+          fillEl.style.background = getScoreColorHex(v);
+        }
+        if (valEl) {
+          valEl.textContent = v;
+          valEl.style.color = getScoreColor(v);
+        }
+      } else {
+        if (fillEl) fillEl.style.width = '0%';
+        if (valEl) {
+          valEl.textContent = '--';
+          valEl.style.color = 'var(--text-muted)';
+        }
+      }
+    }
+  } catch(e) {}
+}
+
+// ============================================================
+// SELECTORS
+// ============================================================
+function selectChannelCount(n, el) {
+  state.channelCount = n;
+  try {
+    var btns = document.querySelectorAll('#channelCountSelector .selector-btn');
+    for (var i = 0; i < btns.length; i++) btns[i].classList.remove('active');
+    if (el) el.classList.add('active');
+  } catch(e){}
+}
+
+function selectStabilityDur(n, el) {
+  state.stabilityDur = n;
+  try {
+    var btns = document.querySelectorAll('#stabilityDurSelector .selector-btn');
+    for (var i = 0; i < btns.length; i++) btns[i].classList.remove('active');
+    if (el) el.classList.add('active');
+  } catch(e){}
+}
+
+function selectStreamDur(n, el) {
+  state.streamDur = n;
+  try {
+    var btns = document.querySelectorAll('#streamDurSelector .selector-btn');
+    for (var i = 0; i < btns.length; i++) btns[i].classList.remove('active');
+    if (el) el.classList.add('active');
+  } catch(e){}
+}
+
+// ============================================================
+// GET CURRENT TAB NAME
+// ============================================================
+function getCurrentTab() {
+  try {
+    var tabs = document.querySelectorAll('.tab-btn');
+    var names = ['speed', 'channels', 'stability', 'stream'];
+    for (var i = 0; i < tabs.length; i++) {
+      if (tabs[i].classList.contains('active')) return names[i];
+    }
+  } catch(e){}
+  return 'speed';
+}
+
+// ============================================================
+// MAIN TEST ENTRY POINT
+// ============================================================
+function startFullTest() {
+  if (state.testing) return;
+
+  try {
+    var input = document.getElementById('serverUrl');
+    var rawUrl = input ? input.value : '';
+    var url = normalizeUrl(rawUrl);
+
+    if (!url) {
+      setStatus('red', 'URL invalida');
+      switchTab('speed');
+      showState('speed', 'idle');
+      // Show error in speed tab
+      var speedResult = document.getElementById('speedResult');
+      if (speedResult) {
+        speedResult.innerHTML = errorBox('Por favor, insira uma URL valida. Ex: http://servidor.com/playlist.m3u');
+        speedResult.style.display = '';
+      }
+      return;
+    }
+
+    state.serverUrl = url;
+    state.testing = true;
+
+    try {
+      var btn = document.getElementById('btnTest');
+      if (btn) btn.disabled = true;
+    } catch(e){}
+
+    setStatus('cyan', 'Testando...');
+
+    var currentTab = getCurrentTab();
+
+    if (currentTab === 'speed') {
+      runSpeedTest().then(function() { finishFullTest(); });
+    } else if (currentTab === 'channels') {
+      runChannelsTest().then(function() { finishFullTest(); });
+    } else if (currentTab === 'stability') {
+      runStabilityTest().then(function() { finishFullTest(); });
+    } else if (currentTab === 'stream') {
+      runStreamTest().then(function() { finishFullTest(); });
+    } else {
+      finishFullTest();
+    }
+  } catch(e) {
+    finishFullTest();
+  }
+}
+
+function finishFullTest() {
+  state.testing = false;
+  try {
+    var btn = document.getElementById('btnTest');
+    if (btn) btn.disabled = false;
+  } catch(e){}
+
+  updateScoreCard();
+
+  // Determine overall status
+  var sc = state.scores;
+  var anyScore = sc.speed !== null || sc.channels !== null || sc.stability !== null || sc.stream !== null;
+  if (anyScore) {
+    // Use the most recent test score for status
+    var currentTab = getCurrentTab();
+    var tabKey = currentTab;
+    if (tabKey === 'speed') tabKey = 'speed';
+    var latestScore = sc[tabKey];
+    if (latestScore !== null) {
+      if (latestScore >= 70) setStatus('green', 'Online');
+      else if (latestScore >= 40) setStatus('yellow', 'Lento');
+      else setStatus('red', 'Offline');
+    }
+  } else {
+    setStatus('gray', 'Aguardando');
+  }
+}
+
+// ============================================================
+// SPEED TEST
+// ============================================================
+function runSpeedTest() {
+  return new Promise(function(resolve) {
+    showState('speed', 'testing');
+    setStatus('cyan', 'Testando Velocidade');
+
+    var pings = [];
+    var i = 0;
+    var total = 10;
+
+    function next() {
+      if (i >= total) {
+        finishSpeed(pings);
+        resolve();
+        return;
+      }
+      try {
+        var progEl = document.getElementById('speedProgress');
+        if (progEl) progEl.textContent = 'Enviando ping ' + (i + 1) + '/' + total;
+      } catch(e){}
+
+      pingOnce(state.serverUrl, 5000).then(function(ms) {
+        pings.push(ms);
+        i++;
+        safeTimeout(next, 300);
+      });
+    }
+
+    next();
+  });
+}
+
+function finishSpeed(pings) {
+  try {
+    var valid = [];
+    var lost = 0;
+    for (var i = 0; i < pings.length; i++) {
+      if (pings[i] > 0) valid.push(pings[i]);
+      else lost++;
+    }
+
+    var avg = 0;
+    var min = 0;
+    var max = 0;
+    var jitter = 0;
+
+    if (valid.length > 0) {
+      var sum = 0;
+      min = valid[0];
+      max = valid[0];
+      for (var v = 0; v < valid.length; v++) {
+        sum += valid[v];
+        if (valid[v] < min) min = valid[v];
+        if (valid[v] > max) max = valid[v];
+      }
+      avg = Math.round(sum / valid.length);
+
+      if (valid.length > 1) {
+        var diffs = [];
+        var dSum = 0;
+        for (var j = 1; j < valid.length; j++) {
+          var diff = Math.abs(valid[j] - valid[j - 1]);
+          diffs.push(diff);
+          dSum += diff;
+        }
+        jitter = Math.round(dSum / diffs.length);
+      }
+    }
+
+    var totalPings = pings.length || 1;
+    var lossRate = Math.round((lost / totalPings) * 100);
+    var successRate = 100 - lossRate;
+
+    // Score calculation
+    var score = 100;
+    if (avg > 500) score -= 50;
+    else if (avg > 200) score -= 30;
+    else if (avg > 100) score -= 15;
+    else if (avg > 50) score -= 5;
+
+    if (jitter > 100) score -= 25;
+    else if (jitter > 50) score -= 15;
+    else if (jitter > 20) score -= 8;
+
+    if (lossRate > 30) score -= 25;
+    else if (lossRate > 10) score -= 15;
+    else if (lossRate > 5) score -= 8;
+
+    score = Math.max(0, Math.min(100, score));
+
+    state.scores.speed = score;
+    state.results.speed = {
+      avg: avg, min: min, max: max, jitter: jitter,
+      loss: lossRate, success: successRate, pings: pings, score: score
+    };
+
+    var statusClass = score >= 60 ? 'good' : score >= 40 ? 'warn' : 'bad';
+    var statusText = score >= 80 ? 'Excelente velocidade!' : score >= 60 ? 'Velocidade adequada' : score >= 40 ? 'Velocidade lenta' : 'Conexao muito lenta';
+
+    var html = '<div class="status-banner ' + statusClass + '">' + statusText + '</div>';
+    html += '<div class="metrics-grid">';
+    html += metricCard(avg + 'ms', 'Ping Medio');
+    html += metricCard(min + 'ms', 'Ping Minimo');
+    html += metricCard(max + 'ms', 'Ping Maximo');
+    html += metricCard(jitter + 'ms', 'Jitter');
+    html += '</div>';
+
+    html += '<div style="margin-bottom:12px"><div class="progress-label"><span>Perda de Pacotes</span><span>' + lossRate + '%</span></div>';
+    html += progressFill(lossRate, lossRate <= 5 ? 'var(--green)' : lossRate <= 15 ? 'var(--yellow)' : 'var(--red)') + '</div>';
+
+    html += '<div><div class="progress-label"><span>Taxa de Sucesso</span><span>' + successRate + '%</span></div>';
+    html += progressFill(successRate, successRate >= 95 ? 'var(--green)' : successRate >= 80 ? 'var(--yellow)' : 'var(--red)') + '</div>';
+
+    // Bar chart
+    html += '<div class="bar-chart"><div class="bar-chart-title">Resultados dos Pings</div>';
+    for (var p = 0; p < pings.length; p++) {
+      var w = pings[p] > 0 ? Math.min(100, (pings[p] / 2000) * 100) : 0;
+      var c = pings[p] < 0 ? 'var(--red)' : pings[p] < 100 ? 'var(--green)' : pings[p] < 300 ? 'var(--yellow)' : 'var(--red)';
+      var label = pings[p] > 0 ? pings[p] + 'ms' : 'Falhou';
+      html += '<div class="bar-row"><span class="bar-row-label">#' + (p + 1) + '</span><div class="bar-row-track"><div class="bar-row-fill" style="width:' + w + '%;background:' + c + '"></div></div><span class="bar-row-val">' + label + '</span></div>';
+    }
+    html += '</div>';
+
+    var el = document.getElementById('speedResult');
+    if (el) el.innerHTML = html;
+    showState('speed', 'result');
+  } catch(e) {
+    var errEl = document.getElementById('speedResult');
+    if (errEl) {
+      errEl.innerHTML = errorBox('Erro ao processar resultados do teste de velocidade.');
+      errEl.style.display = '';
+    }
+    showState('speed', 'result');
+  }
+}
+
+// ============================================================
+// CHANNELS TEST
+// ============================================================
+function runChannelsTest() {
+  return new Promise(function(resolve) {
+    showState('channels', 'testing');
+    setStatus('cyan', 'Testando Canais');
+
+    try {
+      var progEl = document.getElementById('channelsProgress');
+      if (progEl) progEl.textContent = 'Obtendo lista de canais...';
+
+      // Check if user has pasted M3U content
+      var textarea = document.getElementById('m3uTextarea');
+      if (textarea && textarea.value && textarea.value.trim().length > 20) {
+        var text = textarea.value.trim();
+        if (text.indexOf('#EXTINF') !== -1 || text.indexOf('#EXTM3U') !== -1) {
+          progEl.textContent = 'Usando conteudo colado...';
+          processChannelsFromText(text);
+          resolve();
+          return;
+        }
+      }
+
+      // Try fetching via CORS proxy
+      fetchM3uViaProxy(state.serverUrl).then(function(text) {
+        if (text) {
+          processChannelsFromText(text);
+          resolve();
+        } else {
+          // Proxy failed - show error with paste option
+          handleChannelsError();
+          resolve();
+        }
+      }).catch(function() {
+        handleChannelsError();
+        resolve();
+      });
+    } catch(e) {
+      handleChannelsError();
+      resolve();
+    }
+  });
+}
+
+function processChannelsFromText(text) {
+  try {
+    var channels = parseM3U(text);
+
+    if (channels.length === 0) {
+      handleChannelsError('Nenhum canal encontrado na playlist. Verifique se o conteudo e um arquivo M3U valido.');
+      return;
+    }
+
+    var count = Math.min(state.channelCount, channels.length);
+
+    // Shuffle and pick
+    for (var i = channels.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = channels[i];
+      channels[i] = channels[j];
+      channels[j] = t;
+    }
+
+    var sample = channels.slice(0, count);
+    var results = [];
+    var idx = 0;
+
+    function testNext() {
+      if (idx >= sample.length) {
+        finishChannels(results, channels.length);
+        return;
+      }
+
+      try {
+        var progEl = document.getElementById('channelsProgress');
+        if (progEl) progEl.textContent = 'Testando canal ' + (idx + 1) + '/' + sample.length;
+      } catch(e){}
+
+      var ch = sample[idx];
+      pingOnce(ch.url, 5000).then(function(ms) {
+        results.push({ name: ch.name, ms: ms });
+        idx++;
+        safeTimeout(testNext, 200);
+      });
+    }
+
+    testNext();
+  } catch(e) {
+    handleChannelsError('Erro ao processar a lista de canais.');
+  }
+}
+
+function handleChannelsError(customMsg) {
+  try {
+    var msg = customMsg || 'Nao foi possivel baixar a playlist. Use a opcao abaixo para colar o conteudo M3U manualmente.';
+
+    var html = errorBox(msg);
+    html += '<div class="m3u-paste-section">';
+    html += '<label for="m3uTextarea">Cole o conteudo do seu arquivo M3U aqui:</label>';
+    html += '<textarea id="m3uTextarea" class="m3u-textarea" placeholder="#EXTM3U&#10;#EXTINF:-1,Canal 1&#10;http://url-do-canal.com/stream.m3u8&#10;#EXTINF:-1,Canal 2&#10;http://url-do-canal2.com/stream.m3u8"></textarea>';
+    html += '<div style="margin-top:10px;text-align:center">';
+    html += '<button class="btn-test" onclick="startChannelsWithPasted()" style="padding:10px 24px;font-size:0.85rem">';
+    html += '<span class="btn-shimmer"></span>Testar Canais Colados</button>';
+    html += '</div>';
+    html += '</div>';
+
+    var el = document.getElementById('channelsResult');
+    if (el) {
+      el.innerHTML = html;
+      el.style.display = '';
+    }
+    showState('channels', 'result');
+  } catch(e){}
+}
+
+function startChannelsWithPasted() {
+  if (state.testing) return;
+  state.testing = true;
+
+  try {
+    var btn = document.getElementById('btnTest');
+    if (btn) btn.disabled = true;
+  } catch(e){}
+
+  // Reset channels score so it recalculates
+  state.scores.channels = null;
+
+  runChannelsTest().then(function() {
+    state.testing = false;
+    try {
+      var btn = document.getElementById('btnTest');
+      if (btn) btn.disabled = false;
+    } catch(e){}
+    updateScoreCard();
+  });
+}
+
+function finishChannels(results, totalAvailable) {
+  try {
+    var working = 0;
+    var slow = 0;
+    var failed = 0;
+
+    for (var i = 0; i < results.length; i++) {
+      if (results[i].ms > 0 && results[i].ms < 2000) working++;
+      else if (results[i].ms >= 2000) slow++;
+      else failed++;
+    }
+
+    var total = results.length || 1;
+    var successRate = Math.round((working / total) * 100);
+    var score = successRate;
+
+    state.scores.channels = score;
+    state.results.channels = {
+      working: working, slow: slow, failed: failed,
+      total: total, available: totalAvailable,
+      successRate: successRate, score: score,
+      results: results
+    };
+
+    var statusClass = score >= 70 ? 'good' : score >= 40 ? 'warn' : 'bad';
+    var statusText = score >= 80 ? 'Otima disponibilidade!' : score >= 60 ? 'Disponibilidade adequada' : score >= 40 ? 'Muitos canais offline' : 'Servidor com problemas graves';
+
+    var html = '<div class="status-banner ' + statusClass + '">' + statusText + '</div>';
+    html += '<div class="metrics-grid">';
+    html += metricCard(totalAvailable, 'Total Encontrados');
+    html += metricCard(working, 'Funcionando');
+    html += metricCard(failed, 'Falharam');
+    html += metricCard(successRate + '%', 'Taxa de Sucesso');
+    html += '</div>';
+
+    html += '<div class="quality-score-bar">';
+    html += '<div class="quality-label"><span>Disponibilidade</span><span style="color:' + getScoreColor(score) + '">' + successRate + '%</span></div>';
+    html += progressFill(successRate, successRate >= 80 ? 'var(--green)' : successRate >= 50 ? 'var(--yellow)' : 'var(--red)');
+    html += '</div>';
+
+    // Channel list
+    if (results.length > 0) {
+      html += '<div class="bar-chart-title" style="margin-top:16px">Detalhes dos Canais</div>';
+      html += '<div class="channel-list">';
+      for (var c = 0; c < results.length; c++) {
+        var r = results[c];
+        var dotClass = r.ms > 0 && r.ms < 2000 ? 'ok' : r.ms >= 2000 ? 'slow' : 'fail';
+        var timeStr = r.ms > 0 ? r.ms + 'ms' : 'Falhou';
+        html += '<div class="channel-item">';
+        html += '<span class="channel-dot ' + dotClass + '"></span>';
+        html += '<span class="channel-name">' + r.name + '</span>';
+        html += '<span class="channel-time">' + timeStr + '</span>';
+        html += '</div>';
+      }
+      html += '</div>';
+    }
+
+    // Paste option for re-test
+    html += '<div class="m3u-divider">ou</div>';
+    html += '<div class="m3u-paste-section">';
+    html += '<label for="m3uTextarea2">Colar conteudo M3U para re-testar:</label>';
+    html += '<textarea id="m3uTextarea2" class="m3u-textarea" placeholder="#EXTM3U&#10;#EXTINF:-1,Canal 1&#10;http://url-do-canal.com/stream.m3u8"></textarea>';
+    html += '<div style="margin-top:10px;text-align:center">';
+    html += '<button class="btn-test" onclick="startChannelsWithPasted()" style="padding:10px 24px;font-size:0.85rem">';
+    html += '<span class="btn-shimmer"></span>Testar Canais Colados</button>';
+    html += '</div></div>';
+
+    var el = document.getElementById('channelsResult');
+    if (el) el.innerHTML = html;
+    showState('channels', 'result');
+  } catch(e) {
+    var errEl = document.getElementById('channelsResult');
+    if (errEl) {
+      errEl.innerHTML = errorBox('Erro ao processar resultados dos canais.');
+      errEl.style.display = '';
+    }
+    showState('channels', 'result');
+  }
+}
+
+// ============================================================
+// STABILITY TEST
+// ============================================================
+function runStabilityTest() {
+  return new Promise(function(resolve) {
+    showState('stability', 'testing');
+    setStatus('cyan', 'Testando Estabilidade');
+    state.cancelStabilityFlag = false;
+
+    try {
+      var durLabel = document.getElementById('stabDurLabel');
+      if (durLabel) durLabel.textContent = state.stabilityDur + 's';
+    } catch(e){}
+
+    var duration = state.stabilityDur * 1000; // ms
+    var interval = 2000; // 2 seconds
+    var pings = [];
+    var startTime = Date.now();
+    var maxFailures = 0;
+    var consecutiveFailures = 0;
+
+    function tick() {
+      if (state.cancelStabilityFlag) {
+        finishStability(pings, startTime, duration, maxFailures);
+        resolve();
+        return;
+      }
+
+      var elapsed = Date.now() - startTime;
+      var pct = Math.min(100, (elapsed / duration) * 100);
+
+      try {
+        var fillEl = document.getElementById('stabProgressFill');
+        if (fillEl) fillEl.style.width = pct + '%';
+        var timeLabel = document.getElementById('stabTimeLabel');
+        if (timeLabel) timeLabel.textContent = Math.round(elapsed / 1000) + 's';
+      } catch(e){}
+
+      if (elapsed >= duration) {
+        finishStability(pings, startTime, duration, maxFailures);
+        resolve();
+        return;
+      }
+
+      pingOnce(state.serverUrl, 5000).then(function(ms) {
+        pings.push({ time: elapsed, ms: ms });
+
+        if (ms < 0) {
+          consecutiveFailures++;
+          if (consecutiveFailures > maxFailures) maxFailures = consecutiveFailures;
+        } else {
+          consecutiveFailures = 0;
+        }
+
+        // Schedule next tick, ensuring we don't overshoot
+        var nextDelay = Math.max(100, interval - (Date.now() - startTime - elapsed) % interval);
+        safeTimeout(tick, nextDelay);
+      });
+    }
+
+    tick();
+  });
+}
+
+function cancelStability() {
+  state.cancelStabilityFlag = true;
+}
+
+function finishStability(pings, startTime, duration, maxFailures) {
+  try {
+    var totalPings = pings.length || 1;
+    var successful = [];
+    var failed = 0;
+
+    for (var i = 0; i < pings.length; i++) {
+      if (pings[i].ms > 0) successful.push(pings[i].ms);
+      else failed++;
+    }
+
+    var avg = 0;
+    var min = 0;
+    var max = 0;
+    var jitter = 0;
+
+    if (successful.length > 0) {
+      var sum = 0;
+      min = successful[0];
+      max = successful[0];
+      for (var v = 0; v < successful.length; v++) {
+        sum += successful[v];
+        if (successful[v] < min) min = successful[v];
+        if (successful[v] > max) max = successful[v];
+      }
+      avg = Math.round(sum / successful.length);
+
+      if (successful.length > 1) {
+        var diffs = [];
+        var dSum = 0;
+        for (var j = 1; j < successful.length; j++) {
+          var diff = Math.abs(successful[j] - successful[j - 1]);
+          diffs.push(diff);
+          dSum += diff;
+        }
+        jitter = Math.round(dSum / diffs.length);
+      }
+    }
+
+    var uptime = Math.round((successful.length / totalPings) * 100);
+    var packetLoss = Math.round((failed / totalPings) * 100);
+
+    // Quality score calculation
+    // uptime*0.4 + latency_score*0.3 + jitter_score*0.15 + packet_loss_score*0.15
+    var latencyScore = 100;
+    if (avg > 500) latencyScore = 20;
+    else if (avg > 300) latencyScore = 40;
+    else if (avg > 200) latencyScore = 55;
+    else if (avg > 100) latencyScore = 70;
+    else if (avg > 50) latencyScore = 85;
+    else latencyScore = 100;
+
+    var jitterScore = 100;
+    if (jitter > 100) jitterScore = 20;
+    else if (jitter > 50) jitterScore = 40;
+    else if (jitter > 30) jitterScore = 60;
+    else if (jitter > 15) jitterScore = 80;
+    else jitterScore = 100;
+
+    var packetLossScore = uptime;
+
+    var qualityScore = Math.round(uptime * 0.4 + latencyScore * 0.3 + jitterScore * 0.15 + packetLossScore * 0.15);
+    qualityScore = Math.max(0, Math.min(100, qualityScore));
+
+    state.scores.stability = qualityScore;
+    state.results.stability = {
+      avg: avg, min: min, max: max, jitter: jitter,
+      uptime: uptime, packetLoss: packetLoss,
+      totalPings: totalPings, maxConsecutiveFailures: maxFailures,
+      pings: pings, score: qualityScore
+    };
+
+    var statusClass = qualityScore >= 70 ? 'good' : qualityScore >= 40 ? 'warn' : 'bad';
+    var statusText = qualityScore >= 80 ? 'Conexao muito estavel!' : qualityScore >= 60 ? 'Estabilidade adequada' : qualityScore >= 40 ? 'Estabilidade irregular' : 'Conexao muito instavel';
+
+    var html = '<div class="status-banner ' + statusClass + '">' + statusText + '</div>';
+    html += '<div class="metrics-grid">';
+    html += metricCard(uptime + '%', 'Uptime');
+    html += metricCard(avg + 'ms', 'Ping Medio');
+    html += metricCard(jitter + 'ms', 'Jitter');
+    html += metricCard(packetLoss + '%', 'Perda de Pacotes');
+    html += '</div>';
+
+    html += '<div class="quality-score-bar">';
+    html += '<div class="quality-label"><span>Qualidade de Estabilidade</span><span style="color:' + getScoreColor(qualityScore) + '">' + qualityScore + '/100</span></div>';
+    html += progressFill(qualityScore, getScoreColorHex(qualityScore));
+    html += '</div>';
+
+    html += '<div style="margin-top:12px"><div class="progress-label"><span>Falhas Consecutivas Max</span><span>' + maxFailures + '</span></div>';
+    html += progressFill(Math.min(100, maxFailures * 10), maxFailures === 0 ? 'var(--green)' : maxFailures <= 2 ? 'var(--yellow)' : 'var(--red)') + '</div>';
+
+    // Historical chart
+    html += '<div class="bar-chart"><div class="bar-chart-title">Historico de Pings</div>';
+    for (var p = 0; p < pings.length; p++) {
+      var w = pings[p].ms > 0 ? Math.min(100, (pings[p].ms / 2000) * 100) : 0;
+      var c = pings[p].ms < 0 ? 'var(--red)' : pings[p].ms < 100 ? 'var(--green)' : pings[p].ms < 300 ? 'var(--yellow)' : 'var(--red)';
+      var timeLabel = Math.round(pings[p].time / 1000) + 's';
+      var valLabel = pings[p].ms > 0 ? pings[p].ms + 'ms' : 'Falha';
+      html += '<div class="bar-row"><span class="bar-row-label">' + timeLabel + '</span><div class="bar-row-track"><div class="bar-row-fill" style="width:' + w + '%;background:' + c + '"></div></div><span class="bar-row-val">' + valLabel + '</span></div>';
+    }
+    html += '</div>';
+
+    var el = document.getElementById('stabilityResult');
+    if (el) el.innerHTML = html;
+    showState('stability', 'result');
+  } catch(e) {
+    var errEl = document.getElementById('stabilityResult');
+    if (errEl) {
+      errEl.innerHTML = errorBox('Erro ao processar resultados de estabilidade.');
+      errEl.style.display = '';
+    }
+    showState('stability', 'result');
+  }
+}
+
+// ============================================================
+// STREAM TEST
+// ============================================================
+function runStreamTest() {
+  return new Promise(function(resolve) {
+    showState('stream', 'testing');
+    setStatus('cyan', 'Testando Reproducao');
+
+    var url = state.serverUrl;
+    var duration = state.streamDur * 1000;
+    var startTime = Date.now();
+    var results = [];
+    var initialLoadTime = -1;
+    var bufferEvents = 0;
+    var segmentTimes = [];
+
+    // Phase 1: Initial load
+    try {
+      var progEl = document.getElementById('streamProgress');
+      if (progEl) progEl.textContent = 'Testando carregamento inicial...';
+    } catch(e){}
+
+    fetchNoCors(url, 8000).then(function(ms) {
+      initialLoadTime = ms;
+      results.push({ phase: 'initial', ms: ms });
+
+      if (ms < 0) {
+        // Server unreachable
+        finishStream(results, initialLoadTime, bufferEvents, segmentTimes, duration);
+        resolve();
+        return;
+      }
+
+      // Phase 2: Segment tests
+      runSegmentTests(url, duration, startTime, results, initialLoadTime, bufferEvents, segmentTimes, resolve);
+
+    }).catch(function() {
+      initialLoadTime = -1;
+      results.push({ phase: 'initial', ms: -1 });
+      finishStream(results, initialLoadTime, bufferEvents, segmentTimes, duration);
+      resolve();
+    });
+  });
+}
+
+function runSegmentTests(url, duration, startTime, results, initialLoadTime, bufferEvents, segmentTimes, resolve) {
+  var segCount = 0;
+  var lastSegTime = Date.now();
+
+  function nextSegment() {
+    var elapsed = Date.now() - startTime;
+    if (elapsed >= duration) {
+      finishStream(results, initialLoadTime, bufferEvents, segmentTimes, duration);
+      resolve();
+      return;
+    }
+
+    try {
+      var progEl = document.getElementById('streamProgress');
+      if (progEl) progEl.textContent = 'Testando segmento ' + (segCount + 1) + '...';
+    } catch(e){}
+
+    fetchNoCors(url, 5000).then(function(ms) {
+      segCount++;
+      var now = Date.now();
+
+      if (ms > 0) {
+        segmentTimes.push(ms);
+      } else {
+        bufferEvents++;
+      }
+
+      results.push({ phase: 'segment', ms: ms });
+
+      // Wait until next 2-second interval
+      var nextDelay = 2000 - (Date.now() - lastSegTime);
+      lastSegTime = Date.now();
+      if (nextDelay < 200) nextDelay = 200;
+      safeTimeout(nextSegment, nextDelay);
+    }).catch(function() {
+      segCount++;
+      bufferEvents++;
+      results.push({ phase: 'segment', ms: -1 });
+      lastSegTime = Date.now();
+      safeTimeout(nextSegment, 2000);
+    });
+  }
+
+  safeTimeout(nextSegment, 500);
+}
+
+function finishStream(results, initialLoadTime, bufferEvents, segmentTimes, duration) {
+  try {
+    var avgSegTime = 0;
+    var maxSegTime = 0;
+
+    if (segmentTimes.length > 0) {
+      var sum = 0;
+      for (var i = 0; i < segmentTimes.length; i++) {
+        sum += segmentTimes[i];
+        if (segmentTimes[i] > maxSegTime) maxSegTime = segmentTimes[i];
+      }
+      avgSegTime = Math.round(sum / segmentTimes.length);
+    }
+
+    // Determine if watchable
+    var canWatch = false;
+    if (initialLoadTime > 0 && initialLoadTime < 3000 && bufferEvents === 0 && avgSegTime < 2000) {
+      canWatch = true;
+    } else if (initialLoadTime > 0 && bufferEvents <= 2 && avgSegTime < 3000) {
+      canWatch = true;
+    }
+
+    // Score calculation
+    var score = 0;
+    if (initialLoadTime < 0) {
+      score = 0;
+    } else if (canWatch && bufferEvents === 0 && avgSegTime < 500) {
+      score = 95;
+    } else if (canWatch && bufferEvents <= 1) {
+      score = 80;
+    } else if (canWatch) {
+      score = 65;
+    } else if (initialLoadTime < 5000 && bufferEvents <= 3) {
+      score = 45;
+    } else if (initialLoadTime > 0) {
+      score = 25;
+    } else {
+      score = 5;
+    }
+
+    // Bonus/penalties
+    if (avgSegTime > 0 && avgSegTime < 300) score = Math.min(100, score + 5);
+    if (initialLoadTime > 5000) score = Math.max(0, score - 10);
+    if (bufferEvents > 3) score = Math.max(0, score - 15);
+
+    score = Math.max(0, Math.min(100, score));
+
+    // Estimate bandwidth (rough: assume 1MB per 500ms = 2MB/s = 16Mbps)
+    var bandwidth = 0;
+    if (avgSegTime > 0) {
+      bandwidth = Math.round((1000 / avgSegTime) * 2);
+    }
+
+    state.scores.stream = score;
+    state.results.stream = {
+      initialLoad: initialLoadTime,
+      bufferEvents: bufferEvents,
+      avgSegTime: avgSegTime,
+      maxSegTime: maxSegTime,
+      canWatch: canWatch,
+      bandwidth: bandwidth,
+      totalSegments: results.length,
+      score: score
+    };
+
+    var statusClass = score >= 60 ? 'good' : score >= 40 ? 'warn' : 'bad';
+    var statusText = canWatch ? (score >= 80 ? 'Excelente para reproducao!' : 'Reproducao adequada') : (initialLoadTime < 0 ? 'Servidor nao respondeu' : 'Nao recomendado para reproducao');
+
+    var html = '<div class="status-banner ' + statusClass + '">' + statusText + '</div>';
+    html += '<div class="metrics-grid">';
+    html += metricCard(initialLoadTime > 0 ? initialLoadTime + 'ms' : 'N/A', 'Carregamento');
+    html += metricCard(avgSegTime > 0 ? avgSegTime + 'ms' : 'N/A', 'Tempo Medio');
+    html += metricCard(bufferEvents, 'Buffering');
+    html += metricCard(bandwidth + ' Mbps', 'Banda Estimada');
+    html += '</div>';
+
+    html += '<div class="quality-score-bar">';
+    html += '<div class="quality-label"><span>Qualidade de Reproducao</span><span style="color:' + getScoreColor(score) + '">' + score + '/100</span></div>';
+    html += progressFill(score, getScoreColorHex(score));
+    html += '</div>';
+
+    // Watchable status
+    html += '<div style="margin-top:12px;padding:12px;border-radius:var(--radius-xs);background:' + (canWatch ? 'rgba(34,197,94,0.08);border:1px solid rgba(34,197,94,0.2)' : 'rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2)') + ';text-align:center;font-weight:700;font-size:0.9rem;color:' + (canWatch ? 'var(--green)' : 'var(--red)') + '">';
+    html += canWatch ? '&#9989; Servidor apto para reproducao de stream' : '&#10060; Servidor nao recomendado para reproducao';
+    html += '</div>';
+
+    // Recommendations
+    html += '<div class="recommendations"><h4>Recomendacoes</h4>';
+    if (initialLoadTime < 0) {
+      html += recItem('Servidor nao respondeu ao teste de carregamento. Verifique a URL ou tente novamente.');
+    } else {
+      if (initialLoadTime > 3000) {
+        html += recItem('Tempo de carregamento inicial alto (' + initialLoadTime + 'ms). Isso pode causar espera ao trocar de canal.');
+      }
+      if (bufferEvents > 0) {
+        html += recItem('Foram detectados ' + bufferEvents + ' evento(s) de buffering. O stream pode travar durante reproducao.');
+      }
+      if (avgSegTime > 2000) {
+        html += recItem('Tempo medio de segmento elevado. A conexao pode nao suportar qualidade HD.');
+      }
+      if (canWatch && bufferEvents === 0 && initialLoadTime < 1000) {
+        html += recItem('Otimo! Servidor responde rapidamente sem buffering. Ideal para reproducao em qualquer qualidade.');
+      } else if (canWatch) {
+        html += recItem('Servidor funcional para reproducao, mas pode apresentar pequenos problemas em qualidade alta.');
+      }
+      if (bandwidth > 0 && bandwidth < 5) {
+        html += recItem('Banda estimada baixa. Recomenda-se usar qualidade SD para melhor experiencia.');
+      } else if (bandwidth >= 10) {
+        html += recItem('Banda estimada suficiente para reproducao em Full HD.');
+      }
+    }
+    html += '</div>';
+
+    var el = document.getElementById('streamResult');
+    if (el) el.innerHTML = html;
+    showState('stream', 'result');
+  } catch(e) {
+    var errEl = document.getElementById('streamResult');
+    if (errEl) {
+      errEl.innerHTML = errorBox('Erro ao processar resultados de reproducao.');
+      errEl.style.display = '';
+    }
+    showState('stream', 'result');
+  }
+}
+
+function recItem(text) {
+  return '<div class="rec-item"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg><span>' + text + '</span></div>';
+}
+
+// ============================================================
+// KEYBOARD HANDLER
+// ============================================================
+document.addEventListener('keydown', function(e) {
+  try {
+    if (e.key === 'Enter' && !state.testing) {
+      var active = document.activeElement;
+      if (active && active.id === 'serverUrl') {
+        e.preventDefault();
+        startFullTest();
+      }
+    }
+  } catch(err){}
+});
+
+// ============================================================
+// INITIALIZATION
+// ============================================================
+(function init() {
+  try {
+    setStatus('gray', 'Aguardando');
+  } catch(e){}
+})();
+</script>
+</body>
+</html>
